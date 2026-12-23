@@ -4,7 +4,7 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const root = document.documentElement;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const small = matchMedia('(max-width: 760px)').matches;
+  const small = matchMedia('(max-width: 760px), (max-height: 520px)').matches;
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true });
 
@@ -31,7 +31,7 @@
     return i + Math.min(1, Math.max(0, (y - anchors[i]) / (anchors[i + 1] - anchors[i])));
   };
   // words arrive as their place arrives, and leave again when you walk back
-  const portrait = matchMedia('(max-aspect-ratio: 85/100)');
+  const portrait = matchMedia('(orientation: portrait)');
   const inPlace = (c) => portrait.matches && !c.classList.contains('rsvp');
   chapters.forEach((c) => ScrollTrigger.create({
     // on phones the words fade in and out where they stand, so they never slide across the scenery
@@ -94,7 +94,7 @@
   };
   // building the temple freezes the page for a moment, so put the still picture on screen first
   const poster = new Image();
-  poster.src = `assets/img/poster-${matchMedia('(max-aspect-ratio: 85/100)').matches ? 'tall' : 'wide'}.jpg`;
+  poster.src = `assets/img/poster-${matchMedia('(orientation: portrait)').matches ? 'tall' : 'wide'}.jpg`;
   poster.decode().catch(() => {}).then(() => requestAnimationFrame(() => setTimeout(() => {
     try {
       world = World.createWorld(canvas, { small, calm });

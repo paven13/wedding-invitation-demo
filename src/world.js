@@ -58,7 +58,7 @@ class Kit {
 
 /* ---------- Primitives ---------- */
 // phones get rounder shapes with fewer sides: invisible at that size, and much quicker to build (same test as main.js)
-const LOW = matchMedia('(max-width: 760px)').matches;
+const LOW = matchMedia('(max-width: 760px), (max-height: 520px)').matches;
 const lathe = (pts, n = 12) => new T.LatheGeometry(pts.map(([x, y]) => new T.Vector2(x, y)), LOW ? Math.min(n, Math.max(8, Math.round(n * 0.6))) : n);
 const flat = (g) => { const f = g.index ? g.toNonIndexed() : g.clone(); f.computeVertexNormals(); return f; };
 const BOX = new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
@@ -214,7 +214,10 @@ export function createWorld(canvas, { small, calm }) {
   }
   for (let j = 0; j < 9; j++) { const x = -2.2 + j * 0.55; string(court, [x, 6.3, 4.85], [x + 0.01, 6.3 - (1 + Math.abs(j - 4) * 0.42), 4.85], 0, [MARIGOLD, JASMINE, MARIGOLD, ROSE], 0.1); }
   mango(court, [-2.3, 6.3, 4.95], [2.3, 6.3, 4.95], 26); string(court, [-2.4, 6.35, 4.95], [2.4, 6.35, 4.95], 0, [MARIGOLD, YELLOW], 0.13);
-  if (LOW) for (const x of [-1, 1]) lampStand(court, 'court', x * 3.35, 0, 27.5, 1.7, 5, 28, 0.6); // the lamp towers fall outside a narrow screen, so two lamps stand beside the names
+  // the lamp towers fall outside a narrow screen, so two lamps stand beside the names; sideways they would hide the letters, so they go
+  const beside = LOW && new Kit(), lit = [lamps.court.length / 6];
+  if (LOW) for (const x of [-1, 1]) lampStand(beside, 'court', x * 3.35, 0, 27.5, 1.7, 5, 28, 0.6);
+  lit.push(lamps.court.length / 6);
   lampStand(court, 'court', ...LAMP, 1, 5, 56, 0.52);
   for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; flame('court', Math.cos(a) * 6.55, 0.14, 13.5 + Math.sin(a) * 6.55, 0.4); court.add(BEAD, '#9c4a24', [Math.cos(a) * 6.55, 0.03, 13.5 + Math.sin(a) * 6.55], [0.13, 0.05, 0.13]); }
 
@@ -484,6 +487,7 @@ export function createWorld(canvas, { small, calm }) {
     const geo = kit.build(), m = new T.Mesh(geo, solid); scene.add(m); groups[name] = [m];
     if (!small || name !== 'court') { const r = new T.Mesh(geo, surface(plane)); r.scale.y = -1; r.position.y = 2 * plane; scene.add(r); groups[name].push(r); }
   };
+  const stands = LOW && new T.Mesh(beside.build(), solid); if (stands) scene.add(stands);
   mesh(court, 'court', 0); mesh(hall, 'hall', 0); mesh(tank, 'tank', WATER);
 
   // Flames and bulbs
@@ -687,6 +691,7 @@ export function createWorld(canvas, { small, calm }) {
     { t: 9, p: [52, 38, -112], l: [0, 44, -30], f: 50 },
   ];
   let tall = false;
+  const upright = matchMedia('(orientation: portrait)');
   const pick = (k) => { const q = tall && k.q ? { ...k, ...k.q } : k; return [...q.p, ...q.l, q.f, tall ? 0 : k.s || 0]; };
   const pose = (t) => { // Hermite through the keys, so the walk never jerks
     const i = Math.min(keys.length - 2, Math.max(0, keys.findIndex((k) => k.t > t) - 1 + (t >= keys.at(-1).t ? keys.length : 0)));
@@ -699,8 +704,9 @@ export function createWorld(canvas, { small, calm }) {
   const cap = small ? 2 : 1.6;
   let shine = true; // floor reflections
   const resize = () => {
-    W = canvas.clientWidth; H = canvas.clientHeight; tall = W / H < 0.85; ratio = Math.min(devicePixelRatio, cap, ratio === 1 ? 9 : ratio);
+    W = canvas.clientWidth; H = canvas.clientHeight; tall = upright.matches; ratio = Math.min(devicePixelRatio, cap, ratio === 1 ? 9 : ratio);
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H;
+    if (stands) { const l = groups.court[1].geometry.attributes.aL; for (let i = lit[0]; i < lit[1]; i++) l.setX(i, tall ? 0.6 : 0); l.needsUpdate = true; }
     const k = tall ? Math.min(0.72, W / H * 1.36) : Math.min(1, W / H * 0.66);
     if (tall) { [[4.55, 0], [2.85, -0.1], [1.05, 0]].forEach(([y, x], i) => { words[i].children[0].position.set(0, y, 0); words[i].children[1].position.set(0, -y, 0); words[i].position.set(x, 0, 21); words[i].userData.s = k * 1.42; }); }
     else { const gap = 0.75, total = words.reduce((s, w) => s + w.userData.w, gap * 2); let x = -total / 2; words.forEach((w) => { w.children.forEach((c, i) => c.position.set(0, i ? -0.85 : 0.85, 0)); w.position.set((x + w.userData.w / 2) * k, 0, 21); w.scale.setScalar(k); x += w.userData.w + gap; }); }
@@ -722,7 +728,7 @@ export function createWorld(canvas, { small, calm }) {
     U.uPx.value = (H * ratio) / (2 * Math.tan((v[6] * Math.PI) / 360));
     // draw only the part of the temple that can be seen
     const z = v[2], high = v[1] > 9 && z < -50, show = (n, on, mir) => { groups[n].forEach((o) => { o.visible = on; }); groups[n].mirror.forEach((o) => { o.visible = on && mir; }); };
-    show('court', z > -4 || t > 5.2, shine && z > 0); show('hall', z < 26 || state.intro < 1, shine && z > -46 && z < 20); show('tank', z < 6, z < -30);
+    show('court', z > -4 || t > 5.2, shine && z > 0); if (stands) stands.visible = tall && groups.court[0].visible; show('hall', z < 26 || state.intro < 1, shine && z > -46 && z < 20); show('tank', z < 6, z < -30);
     // on a phone the letters would fill the screen as the camera passes over them, so they shrink away first
     const left = tall ? 1 - Math.min(1, Math.max(0, (t - 0.03) / 0.2)) : 1;
     if (tall) words.forEach((w) => w.scale.setScalar(Math.max(0.001, w.userData.s * left * left * (3 - 2 * left))));
