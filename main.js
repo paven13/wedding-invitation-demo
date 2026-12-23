@@ -89,8 +89,10 @@
   const ready = () => {
     setTimeout(() => open(false), 400); // no tap needed: the lamps light themselves
   };
-  // let the page paint before building the temple
-  requestAnimationFrame(() => setTimeout(() => {
+  // building the temple freezes the page for a moment, so put the still picture on screen first
+  const poster = new Image();
+  poster.src = `assets/img/poster-${matchMedia('(max-aspect-ratio: 85/100)').matches ? 'tall' : 'wide'}.jpg`;
+  poster.decode().catch(() => {}).then(() => requestAnimationFrame(() => setTimeout(() => {
     try {
       world = World.createWorld(canvas, { small, calm });
       world.state.wave = 4.6;
@@ -106,7 +108,7 @@
     measure();
     // wait for the shaders and textures, but never hold the invitation back for ever
     Promise.race([world?.ready, new Promise((r) => setTimeout(r, 20000))]).catch(() => {}).then(ready);
-  }, 60));
+  }, 60)));
 
   /* ---------- Music: nothing is downloaded or played until it is tapped ---------- */
   const musicBtn = $('#music');
