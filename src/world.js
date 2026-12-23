@@ -66,7 +66,7 @@ const CYL = new T.CylinderGeometry(1, 1, 1, LOW ? 8 : 12).translate(0, 0.5, 0);
 const OCT = flat(new T.CylinderGeometry(1, 1, 1, 8).rotateY(Math.PI / 8).translate(0, 0.5, 0));
 const BALL = new T.SphereGeometry(1, LOW ? 12 : 20, LOW ? 8 : 14);
 const BEAD = new T.SphereGeometry(1, 7, 5);
-const petalled = (detail) => { const g = flat(LOW && !detail ? new T.OctahedronGeometry(1, 0) : new T.IcosahedronGeometry(1, detail)), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.28 * Math.sin(x * 11) * Math.sin(y * 13 + 1) * Math.sin(z * 9 + 2) - (Math.abs(x * y * z) > 0.12 ? 0.2 : 0); p.setXYZ(i, x * k, y * k * 0.8, z * k); } g.computeVertexNormals(); g.userData.flower = true; return g; };
+const petalled = (detail) => { const g = flat(new T.IcosahedronGeometry(1, detail)), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.28 * Math.sin(x * 11) * Math.sin(y * 13 + 1) * Math.sin(z * 9 + 2) - (Math.abs(x * y * z) > 0.12 ? 0.2 : 0); p.setXYZ(i, x * k, y * k * 0.8, z * k); } g.computeVertexNormals(); g.userData.flower = true; return g; };
 const FLOWERS = [petalled(1), petalled(0)];
 const TAPER = flat(new T.CylinderGeometry(0.707 * 0.8, 0.707, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0)); // unit pyramid slab
 const LEDGE = flat(new T.CylinderGeometry(0.707, 0.707 * 0.86, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0)); // flares outward
@@ -104,7 +104,7 @@ const vilakku = (seg, n) => {
 };
 
 export function createWorld(canvas, { small, calm }) {
-  const LAMP_BODY = vilakku(small ? 14 : 30, small ? 8 : 18), Models = window.Models;
+  const LAMP_BODY = vilakku(small ? 28 : 30, small ? 12 : 18), Models = window.Models;
   const FLOWER = FLOWERS[small ? 1 : 0], FIGURE = small ? PLAIN_FIGURE : CARVED_FIGURE;
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
   renderer.outputColorSpace = T.LinearSRGBColorSpace; // the shaders do their own tone curve
@@ -214,6 +214,7 @@ export function createWorld(canvas, { small, calm }) {
   }
   for (let j = 0; j < 9; j++) { const x = -2.2 + j * 0.55; string(court, [x, 6.3, 4.85], [x + 0.01, 6.3 - (1 + Math.abs(j - 4) * 0.42), 4.85], 0, [MARIGOLD, JASMINE, MARIGOLD, ROSE], 0.1); }
   mango(court, [-2.3, 6.3, 4.95], [2.3, 6.3, 4.95], 26); string(court, [-2.4, 6.35, 4.95], [2.4, 6.35, 4.95], 0, [MARIGOLD, YELLOW], 0.13);
+  if (LOW) for (const x of [-1, 1]) lampStand(court, 'court', x * 3.35, 0, 27.5, 1.7, 5, 28, 0.6); // the lamp towers fall outside a narrow screen, so two lamps stand beside the names
   lampStand(court, 'court', ...LAMP, 1, 5, 56, 0.52);
   for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; flame('court', Math.cos(a) * 6.55, 0.14, 13.5 + Math.sin(a) * 6.55, 0.4); court.add(BEAD, '#9c4a24', [Math.cos(a) * 6.55, 0.03, 13.5 + Math.sin(a) * 6.55], [0.13, 0.05, 0.13]); }
 
@@ -436,7 +437,7 @@ export function createWorld(canvas, { small, calm }) {
         if (m > 7.5) { // the names: polished gold, bright faces, warm shaded sides
           if (uMir > -90. && vW.y > uMir) discard;
           float face = smoothstep(.55, .95, abs(N.z)), rise = smoothstep(-.6, .7, N.y);
-          vec3 gold = mix(vec3(.2, .07, .008), mix(vec3(.82, .42, .05), vec3(1.25, .86, .3), smoothstep(${LOW ? '-1.5, 2.2' : '.4, 4.4'}, abs(vW.y))), max(face, rise));
+          vec3 gold = mix(vec3(.2, .07, .008), mix(vec3(.82, .42, .05), vec3(1.25, .86, .3), smoothstep(${LOW ? '-.8, 3.6' : '.4, 4.4'}, abs(vW.y))), max(face, rise));
           gold += vec3(1., .85, .55) * pow(max(dot(reflect(V, N), normalize(vec3(-.3, .45, .85))), 0.), 18.) * .9;
           gl_FragColor = vec4(done(gold * (.06 + .94 * lit(vW)), vW), 1.); return; }
         bool thin = (m > 1.5 && m < 2.5) || m > 3.5 && m < 5.5 || m > 6.5 && m < 7.5;
@@ -667,7 +668,7 @@ export function createWorld(canvas, { small, calm }) {
 
   /* ---------- Camera path: t is the chapter number ---------- */
   const keys = [
-    { t: 0, p: [0, 2.6, 38], l: [0, 9.6, 0], f: 54, q: { p: [0, 2.8, 38.6], l: [0, 11.2, 0], f: 66 } },
+    { t: 0, p: [0, 2.6, 38], l: [0, 9.6, 0], f: 54, q: { p: [0, 2.6, 39], l: [0, 9.4, 0], f: 80 } },
     { t: 0.55, p: [0, 10, 30], l: [0, 4, 8], f: 52 },
     { t: 1, p: [-3.3, 3.7, 21.4], l: [-6.1, 2.3, 15.5], f: 48, s: 0.2, q: { p: [-4.6, 3.6, 21.4], l: [-7.4, 2.1, 15.5], f: 62 } },
     { t: 1.55, p: [0, 5, 19], l: [0, 5, 0], f: 54 },
@@ -677,7 +678,7 @@ export function createWorld(canvas, { small, calm }) {
     { t: 3.5, p: [0.1, 2.2, -20], l: [-0.3, 2.6, -40], f: 56 },
     { t: 4, p: [0.7, 1.95, -27.2], l: [-2.1, 0.95, -33], f: 48, s: -0.17, q: { p: [-0.2, 2.3, -27], l: [-2.1, 0.8, -33], f: 56 } },
     { t: 4.5, p: [0, 2.2, -43], l: [0, 3.2, TANK], f: 54 },
-    { t: 5, p: [0, 2.4, -63.5], l: [0, 3.6, TANK], f: 52, s: 0.2, q: { p: [0, 2.4, -61.5], l: [0, 3.2, TANK], f: 62 } },
+    { t: 5, p: [0, 2.4, -63.5], l: [0, 3.6, TANK], f: 52, s: 0.2, q: { p: [0, 2.6, -58], l: [0, 3.6, TANK], f: 66 } },
     { t: 5.5, p: [9, 1.1, -60], l: [0, 4, TANK], f: 52 },
     { t: 6, p: [19.5, 1.5, -63], l: [6, 3, TANK - 1], f: 50, s: -0.16, q: { p: [19, 2.2, -61], l: [11.5, 1.6, -71], f: 62 } },
     { t: 6.5, p: [32, 11, -80], l: [0, 4, -70], f: 50 },
@@ -695,12 +696,13 @@ export function createWorld(canvas, { small, calm }) {
   };
 
   let W = 1, H = 1, ratio = 1;
-  const cap = small ? 1.5 : 1.6;
+  const cap = small ? 2 : 1.6;
+  let shine = true; // floor reflections
   const resize = () => {
     W = canvas.clientWidth; H = canvas.clientHeight; tall = W / H < 0.85; ratio = Math.min(devicePixelRatio, cap, ratio === 1 ? 9 : ratio);
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H;
     const k = tall ? Math.min(0.72, W / H * 1.36) : Math.min(1, W / H * 0.66);
-    if (tall) { [[4.9, 0], [3.1, -0.1], [1.2, 0]].forEach(([y, x], i) => { words[i].children[0].position.set(0, y, 0); words[i].children[1].position.set(0, -y, 0); words[i].position.set(x, 0, 21); words[i].scale.setScalar(k * 1.12); }); }
+    if (tall) { [[4.55, 0], [2.85, -0.1], [1.05, 0]].forEach(([y, x], i) => { words[i].children[0].position.set(0, y, 0); words[i].children[1].position.set(0, -y, 0); words[i].position.set(x, 0, 21); words[i].scale.setScalar(k * 1.42); }); }
     else { const gap = 0.75, total = words.reduce((s, w) => s + w.userData.w, gap * 2); let x = -total / 2; words.forEach((w) => { w.children.forEach((c, i) => c.position.set(0, i ? -0.85 : 0.85, 0)); w.position.set((x + w.userData.w / 2) * k, 0, 21); w.scale.setScalar(k); x += w.userData.w + gap; }); }
   };
   ratio = Math.min(devicePixelRatio, cap); resize();
@@ -713,17 +715,18 @@ export function createWorld(canvas, { small, calm }) {
     U.uTime.value = calm ? 1 : time; U.uWave.value = state.wave; U.uSky.value = state.sky;
     let v = pose(t);
     if (state.intro < 1) { const e = state.intro, I = tall ? [0, 1.25, 44.3, 0, 1.05, 41, 50, 0] : INTRO; v = v.map((n, i) => I[i] + (n - I[i]) * e); v[1] += Math.sin(e * Math.PI) * 1.5; }
+    if (small && !calm) { state.mx = Math.sin(time * 0.35) * 0.9; state.my = Math.sin(time * 0.23) * 0.6; } // no mouse on a phone: the view drifts by itself
     mx += (state.mx - mx) * Math.min(1, dt * 3); my += (state.my - my) * Math.min(1, dt * 3);
     camera.position.set(v[0] + mx * 0.35, v[1] - my * 0.18, v[2]); camera.lookAt(v[3], v[4], v[5]);
-    camera.fov = v[6]; camera.setViewOffset(W, H, -v[7] * W, tall && t > 0.4 ? Math.min(1, (t - 0.4) * 2) * H * 0.16 : 0, W, H); camera.updateProjectionMatrix();
+    camera.fov = v[6]; camera.setViewOffset(W, H, -v[7] * W, tall && t > 0.4 ? Math.min(1, (t - 0.4) * 2) * H * 0.12 : 0, W, H); camera.updateProjectionMatrix();
     U.uPx.value = (H * ratio) / (2 * Math.tan((v[6] * Math.PI) / 360));
     // draw only the part of the temple that can be seen
     const z = v[2], high = v[1] > 9 && z < -50, show = (n, on, mir) => { groups[n].forEach((o) => { o.visible = on; }); groups[n].mirror.forEach((o) => { o.visible = on && mir; }); };
-    show('court', z > -4 || t > 5.2, !small && z > 0); show('hall', z < 26 || state.intro < 1, !small && z > -46 && z < 20); show('tank', z < 6, z < -30);
-    words.forEach((w) => { w.visible = z > 21.5 && state.wave > 8; w.children[1].visible = !small && z > 24; }); kolam.visible = z > 0 || high; stone.uniforms.uRef.value = !small && z > -46 ? 1 : 0; fire.visible = z < -20; fire.lookAt(camera.position.x, fire.position.y, camera.position.z);
+    show('court', z > -4 || t > 5.2, shine && z > 0); show('hall', z < 26 || state.intro < 1, shine && z > -46 && z < 20); show('tank', z < 6, z < -30);
+    words.forEach((w) => { w.visible = z > 21.5 && state.wave > 8; w.children[1].visible = shine && !tall && z > 24; }); kolam.visible = z > 0 || high; stone.uniforms.uRef.value = shine && z > -46 ? 1 : 0; fire.visible = z < -20; fire.lookAt(camera.position.x, fire.position.y, camera.position.z);
     present();
     // on a slow device, trade a little sharpness for smooth movement
-    if (seen++ > 40 && dt < 0.25) { slow = slow * 0.94 + dt * 0.06; if (slow > 0.024 && glow) { glow = false; slow = 0.012; seen = 0; } else if (slow > 0.024 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); slow = 0.012; seen = 0; } }
+    if (seen++ > 40 && dt < 0.25) { slow = slow * 0.97 + Math.min(dt, 0.05) * 0.03; /* one hiccup must not cost the glow */ if (slow > 0.024 && glow) { glow = false; slow = 0.012; seen = 0; } else if (slow > 0.024 && shine && small) { shine = false; slow = 0.012; seen = 0; } else if (slow > 0.024 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); slow = 0.012; seen = 0; } }
   };
   // one shadow map per area, rendered once: soft shadows for the price of a texture read
   {
@@ -742,8 +745,8 @@ export function createWorld(canvas, { small, calm }) {
     renderer.setRenderTarget(null);
   }
 
-  // glow: bright flames bleed into the air around them (left off on phones, it costs too much there)
-  let glow = !small;
+  // glow: bright flames bleed into the air around them (a slow device drops it, see render)
+  let glow = true;
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2)), flatCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false;
   const full = 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }';
   const pass = (fragmentShader, uniforms) => new T.ShaderMaterial({ vertexShader: full, fragmentShader, uniforms, depthTest: false, depthWrite: false });
