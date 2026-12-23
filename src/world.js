@@ -16,7 +16,7 @@ const rnd = (a = 1, b) => { seed = (seed * 16807) % 2147483647; const r = seed /
 
 /* ---------- Kit: pushes coloured primitives into one big mesh ---------- */
 class Kit {
-  constructor() { this.pos = []; this.nor = []; this.col = []; this.mat = []; this.stack = [new T.Matrix4()]; }
+  constructor() { this.parts = []; this.stack = [new T.Matrix4()]; }
   in(p, r, s, fn) { // nested transform
     const m = new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), new T.Vector3(...(Array.isArray(s) ? s : [s, s, s])));
     this.stack.push(this.stack.at(-1).clone().multiply(m)); fn(); this.stack.pop();
@@ -28,32 +28,45 @@ class Kit {
     // 0 lime plaster, 1 brass, 2 silk, 3 granite, 4 petals, 5 leaf, 6 elephant hide, 7 palm frond
     const kind = mat === 0 ? (color === STONE || color === GRANITE || color === '#5d4a40' || color === '#c2a78c' ? 3 : color === '#6f6660' || color === '#7a6e67' ? 6 : 0)
       : mat === 2 ? (g.userData.flower ? 4 : geo === BLADE ? (color === '#1d4a35' ? 7 : 5) : 2) : mat;
-    const UV = g.attributes.uv;
-    const c = new T.Color(color), k = 1 + rnd(-0.09, 0.09), flip = m.determinant() < 0;
-    for (let i = 0; i < P.count; i++) {
-      const j = flip ? i - (i % 3) + [0, 2, 1][i % 3] : i;
-      v.fromBufferAttribute(P, j).applyMatrix4(m); this.pos.push(v.x, v.y, v.z);
-      v.fromBufferAttribute(N, j).applyMatrix3(nm).normalize(); this.nor.push(v.x, v.y, v.z);
-      this.col.push(c.r * k, c.g * k, c.b * k); this.mat.push(kind, glow, UV ? UV.getX(j) : 0, UV ? UV.getY(j) : 0);
+    const UV = g.attributes.uv?.array, PA = P.array, NA = N.array, e = m.elements, f = nm.elements;
+    const c = new T.Color(color), k = 1 + rnd(-0.09, 0.09), flip = m.determinant() < 0, r0 = c.r * k, g0 = c.g * k, b0 = c.b * k;
+    // plain array maths into one block per shape: this loop is most of the load time
+    const n = P.count, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), am = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const j = flip ? i - (i % 3) + (i % 3 ? 3 - (i % 3) : 0) : i, x = PA[j * 3], y = PA[j * 3 + 1], z = PA[j * 3 + 2], u = NA[j * 3], v = NA[j * 3 + 1], w = NA[j * 3 + 2];
+      const t = i * 3;
+      pos[t] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[t + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[t + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      const nx = f[0] * u + f[3] * v + f[6] * w, ny = f[1] * u + f[4] * v + f[7] * w, nz = f[2] * u + f[5] * v + f[8] * w, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      nor[t] = nx / l; nor[t + 1] = ny / l; nor[t + 2] = nz / l;
+      col[t] = r0; col[t + 1] = g0; col[t + 2] = b0;
+      am[i * 4] = kind; am[i * 4 + 1] = glow; if (UV) { am[i * 4 + 2] = UV[j * 2]; am[i * 4 + 3] = UV[j * 2 + 1]; }
     }
+    this.parts.push([pos, nor, col, am]);
   }
   build() {
     const g = new T.BufferGeometry();
-    for (const [n, a, k] of [['position', this.pos, 3], ['normal', this.nor, 3], ['color', this.col, 3], ['aMat', this.mat, 4]]) g.setAttribute(n, new T.Float32BufferAttribute(a, k));
-    this.pos = this.nor = this.col = this.mat = null;
+    ['position', 'normal', 'color', 'aMat'].forEach((name, i) => {
+      const all = new Float32Array(this.parts.reduce((sum, p) => sum + p[i].length, 0));
+      let at = 0;
+      for (const p of this.parts) { all.set(p[i], at); at += p[i].length; }
+      g.setAttribute(name, new T.BufferAttribute(all, i < 3 ? 3 : 4));
+    });
+    this.parts = null;
     return g;
   }
 }
 
 /* ---------- Primitives ---------- */
-const lathe = (pts, n = 12) => new T.LatheGeometry(pts.map(([x, y]) => new T.Vector2(x, y)), n);
+// phones get rounder shapes with fewer sides: invisible at that size, and much quicker to build (same test as main.js)
+const LOW = matchMedia('(max-width: 760px)').matches;
+const lathe = (pts, n = 12) => new T.LatheGeometry(pts.map(([x, y]) => new T.Vector2(x, y)), LOW ? Math.min(n, Math.max(8, Math.round(n * 0.6))) : n);
 const flat = (g) => { const f = g.index ? g.toNonIndexed() : g.clone(); f.computeVertexNormals(); return f; };
 const BOX = new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-const CYL = new T.CylinderGeometry(1, 1, 1, 12).translate(0, 0.5, 0);
+const CYL = new T.CylinderGeometry(1, 1, 1, LOW ? 8 : 12).translate(0, 0.5, 0);
 const OCT = flat(new T.CylinderGeometry(1, 1, 1, 8).rotateY(Math.PI / 8).translate(0, 0.5, 0));
-const BALL = new T.SphereGeometry(1, 20, 14);
+const BALL = new T.SphereGeometry(1, LOW ? 12 : 20, LOW ? 8 : 14);
 const BEAD = new T.SphereGeometry(1, 7, 5);
-const petalled = (detail) => { const g = flat(new T.IcosahedronGeometry(1, detail)), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.28 * Math.sin(x * 11) * Math.sin(y * 13 + 1) * Math.sin(z * 9 + 2) - (Math.abs(x * y * z) > 0.12 ? 0.2 : 0); p.setXYZ(i, x * k, y * k * 0.8, z * k); } g.computeVertexNormals(); g.userData.flower = true; return g; };
+const petalled = (detail) => { const g = flat(LOW && !detail ? new T.OctahedronGeometry(1, 0) : new T.IcosahedronGeometry(1, detail)), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.28 * Math.sin(x * 11) * Math.sin(y * 13 + 1) * Math.sin(z * 9 + 2) - (Math.abs(x * y * z) > 0.12 ? 0.2 : 0); p.setXYZ(i, x * k, y * k * 0.8, z * k); } g.computeVertexNormals(); g.userData.flower = true; return g; };
 const FLOWERS = [petalled(1), petalled(0)];
 const TAPER = flat(new T.CylinderGeometry(0.707 * 0.8, 0.707, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0)); // unit pyramid slab
 const LEDGE = flat(new T.CylinderGeometry(0.707, 0.707 * 0.86, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0)); // flares outward
@@ -72,7 +85,7 @@ const SHALA = (() => { // horseshoe barrel vault along x, one unit long
 })();
 const KUDU = (() => { const s = new T.Shape(); s.moveTo(-0.5, 0); s.bezierCurveTo(-0.62, 0.5, -0.3, 0.7, 0, 1); s.bezierCurveTo(0.3, 0.7, 0.62, 0.5, 0.5, 0); s.closePath(); return new T.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: false, curveSegments: 4 }); })();
 const BLADE = (() => { // drooping banana or palm leaf, one unit long
-  const g = new T.PlaneGeometry(1, 1, 2, 9).rotateX(-Math.PI / 2).translate(0, 0, 0.5), p = g.attributes.position;
+  const g = new T.PlaneGeometry(1, 1, 2, LOW ? 6 : 9).rotateX(-Math.PI / 2).translate(0, 0, 0.5), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const z = p.getZ(i), x = p.getX(i); p.setXYZ(i, x * Math.sin(Math.PI * Math.min(1, z * 0.92 + 0.06)) * 0.9, 0.55 * z - 0.95 * z * z - Math.abs(x) * 0.18, z * (1 - 0.18 * z)); }
   g.computeVertexNormals(); return g;
 })();
@@ -91,7 +104,7 @@ const vilakku = (seg, n) => {
 };
 
 export function createWorld(canvas, { small, calm }) {
-  const LAMP_BODY = vilakku(small ? 14 : 30, small ? 12 : 18), Models = window.Models;
+  const LAMP_BODY = vilakku(small ? 14 : 30, small ? 8 : 18), Models = window.Models;
   const FLOWER = FLOWERS[small ? 1 : 0], FIGURE = small ? PLAIN_FIGURE : CARVED_FIGURE;
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
   renderer.outputColorSpace = T.LinearSRGBColorSpace; // the shaders do their own tone curve
@@ -423,7 +436,7 @@ export function createWorld(canvas, { small, calm }) {
         if (m > 7.5) { // the names: polished gold, bright faces, warm shaded sides
           if (uMir > -90. && vW.y > uMir) discard;
           float face = smoothstep(.55, .95, abs(N.z)), rise = smoothstep(-.6, .7, N.y);
-          vec3 gold = mix(vec3(.2, .07, .008), mix(vec3(.82, .42, .05), vec3(1.25, .86, .3), smoothstep(.4, 4.4, abs(vW.y))), max(face, rise));
+          vec3 gold = mix(vec3(.2, .07, .008), mix(vec3(.82, .42, .05), vec3(1.25, .86, .3), smoothstep(${LOW ? '-1.5, 2.2' : '.4, 4.4'}, abs(vW.y))), max(face, rise));
           gold += vec3(1., .85, .55) * pow(max(dot(reflect(V, N), normalize(vec3(-.3, .45, .85))), 0.), 18.) * .9;
           gl_FragColor = vec4(done(gold * (.06 + .94 * lit(vW)), vW), 1.); return; }
         bool thin = (m > 1.5 && m < 2.5) || m > 3.5 && m < 5.5 || m > 6.5 && m < 7.5;

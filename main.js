@@ -87,7 +87,7 @@
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   $('#skip').addEventListener('click', () => open(true));
   const ready = () => {
-    setTimeout(() => open(false), 900); // no tap needed: the lamps light themselves
+    setTimeout(() => open(false), 400); // no tap needed: the lamps light themselves
   };
   // let the page paint before building the temple
   requestAnimationFrame(() => setTimeout(() => {
