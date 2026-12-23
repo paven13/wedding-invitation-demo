@@ -138,7 +138,7 @@ export function createWorld(canvas, { small, calm }) {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + Math.PI / 2;
       k.add(BALL, GOLD, [x + Math.cos(a) * 0.32 * s, y + 1.225 * s, z + Math.sin(a) * 0.32 * s], [0.075 * s, 0.03 * s, 0.075 * s], [0, 0, 0], 1);
-      flame(set, x + Math.cos(a) * 0.36 * s, y + 1.3 * s, z + Math.sin(a) * 0.36 * s, size);
+      flame(set, ...at(k, [x + Math.cos(a) * 0.36 * s, y + 1.3 * s, z + Math.sin(a) * 0.36 * s]), size);
     }
   };
   /* ---------- Gopuram: painted tower, tier on tier of shrines and figures ---------- */
@@ -153,7 +153,8 @@ export function createWorld(canvas, { small, calm }) {
         k.add(BOX, GOLD, [s * (gate + 0.08), 0, z * (D / 2 + 0.05)], [0.22, 6.5, 0.3], [0, 0, 0], 1);
       }
     }
-    k.add(BOX, GRANITE, [0, 6.4, 0], [gate * 2 + 0.4, 0.8, D]); k.add(BOX, GOLD, [0, 6.35, 0], [gate * 2 + 0.4, 0.18, D + 0.35], [0, 0, 0], 1);
+    k.add(BOX, GRANITE, [0, 6.4, 0], [gate * 2 + 0.4, 0.8, D]); for (const z of [-1, 1]) k.add(BOX, GOLD, [0, 6.35, z * (D / 2 + 0.05)], [gate * 2 + 0.4, 0.18, 0.3], [0, 0, 0], 1);
+    for (let i = 0; i < 4; i++) k.add(BOX, STONE, [0, 6.1, (i - 1.5) * 2.2], [gate * 2, 0.32, 0.45]);
     let y = 7.15, w = W, d = D;
     for (let i = 0; i < tiers; i++) {
       const h = 3.5 - i * 0.17, W2 = w - 1.45, D2 = d - 0.85;
@@ -313,9 +314,8 @@ export function createWorld(canvas, { small, calm }) {
     // sacred fire
     for (let i = 0; i < 4; i++) tank.add(BOX, i % 2 ? '#e9d3ae' : '#a83a26', [0, i * 0.13, 0.9], [1.7 - i * 0.22, 0.14, 1.7 - i * 0.22]);
     for (let i = 0; i < 6; i++) tank.add(CYL, '#4a2716', [Math.cos(i) * 0.25 - 0.2, 0.55, 0.9 + Math.sin(i) * 0.25], [0.05, 0.6, 0.05], [0.9, i * 1.05, 0]);
-    for (const s of [-1, 1]) { lampStand(tank, 'tank', s * 2.7, 0.55, TANK + 2.9, 1, 5, 20, 0.6); lampStand(tank, 'tank', s * 2.9, 0.55, TANK - 2.4, 1.35, 5, 20, 0.6); for (let i = 0; i < 3; i++) tank.add(KALASAM, GOLD, [s * (1.5 + i * 0.05), i * 0.34, 1.3], 0.62 - i * 0.12, [0, 0, 0], 1); }
+    for (const s of [-1, 1]) { lampStand(tank, 'tank', s * 2.7, 0, 2.9, 1, 5, 20, 0.6); lampStand(tank, 'tank', s * 2.9, 0, -2.4, 1.35, 5, 20, 0.6); for (let i = 0; i < 3; i++) tank.add(KALASAM, GOLD, [s * (1.5 + i * 0.05), i * 0.34, 1.3], 0.62 - i * 0.12, [0, 0, 0], 1); }
   });
-  // the lamp stands above were placed in local space, so lift their flames with them
   for (let i = 0; i < (small ? 220 : 380); i++) { const x = rnd(-21, 21), z = TANK + rnd(-21, 21); if ((Math.abs(x) < 8 && Math.abs(z - TANK) < 8) || (Math.abs(x) < 2.8 && z > TANK)) continue; flame('tank', x, WATER + 0.16, z, 0.5, 2); tank.add(BEAD, '#c98a3a', [x, WATER + 0.02, z], [0.13, 0.06, 0.13], [0, 0, 0], 2, 0.5); }
   tank.in([0, 0, TANK - 37], [0, 0, 0], 0.62, () => gopuram(tank, 'tank', 6, 18));
   for (const s of [-1, 1]) {
@@ -417,6 +417,9 @@ export function createWorld(canvas, { small, calm }) {
       // explicit gradients: texture reads inside branches otherwise make Windows drivers very slow to build the shader
       vec2 gx, gy;
       float tex(vec2 u, vec2 k){ return textureGrad(uNoise, u * k, gx * k, gy * k).r; }
+      float carve(vec2 uv){ vec2 q = vec2(uv.x / 1.1 + step(1., mod(uv.y / .55, 2.)) * .5, uv.y / .55), e = min(fract(q), 1. - fract(q)) * vec2(1.1, .55);
+        float f = mod(uv.y, 2.2); vec2 d = vec2(fract(uv.x * 3.2) - .5, (f - 1.65) * 3.2);
+        return smoothstep(0., .025, min(e.x, e.y)) * .016 + step(1.45, f) * step(f, 1.85) * (smoothstep(.42, .3, abs(d.x) + abs(d.y) * .8) - .6 * smoothstep(.16, .08, length(d))) * .03 + tex(uv, vec2(.43)) * .008; }
       // height in metres, plus colour and roughness, for each material family
       float relief(float m, vec2 uv, out float tone, out float rough){
         float h = 0.;
@@ -457,7 +460,8 @@ export function createWorld(canvas, { small, calm }) {
         float far = smoothstep(34., 7., distance(vW, cameraPosition));
         if (uMir < -90. && far > 0. && (m > 2.5 && m < 3.5 || m > 5.5 && m < 6.5)) { // displacement as a bent normal
           vec3 dx = dFdx(vW), dy = dFdy(vW), R1 = cross(dy, N), R2 = cross(N, dx); float det = dot(dx, R1);
-          vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); N = normalize(abs(det) * N - g * far * 1.4); }
+          vec2 s = m < 3.5 ? vec2(carve(uv + gx), carve(uv + gy)) - carve(uv) : vec2(dFdx(h), dFdy(h));
+          vec3 g = sign(det) * (s.x * R1 + s.y * R2); N = normalize(abs(det) * N - g * far * 1.4); }
         tone = mix(1., tone, .45 + .55 * far);
         vec3 alb = vC * tone;
         if (m > 4.5 && m < 5.5 || m > 6.5) alb *= .7 + .6 * smoothstep(.12, 0., abs(vM.z - .5)) + .3 * along;
