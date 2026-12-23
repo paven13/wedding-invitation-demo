@@ -687,7 +687,7 @@ export function createWorld(canvas, { small, calm }) {
     W = canvas.clientWidth; H = canvas.clientHeight; tall = W / H < 0.85; ratio = Math.min(devicePixelRatio, cap, ratio === 1 ? 9 : ratio);
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H;
     const k = tall ? Math.min(0.72, W / H * 1.36) : Math.min(1, W / H * 0.66);
-    if (tall) { [[6.9, 0], [4.85, -0.1], [2.9, 0]].forEach(([y, x], i) => { words[i].children[0].position.set(0, y, 0); words[i].children[1].position.set(0, -y, 0); words[i].position.set(x, 0, 21); words[i].scale.setScalar(k * 1.25); }); }
+    if (tall) { [[4.9, 0], [3.1, -0.1], [1.2, 0]].forEach(([y, x], i) => { words[i].children[0].position.set(0, y, 0); words[i].children[1].position.set(0, -y, 0); words[i].position.set(x, 0, 21); words[i].scale.setScalar(k * 1.12); }); }
     else { const gap = 0.75, total = words.reduce((s, w) => s + w.userData.w, gap * 2); let x = -total / 2; words.forEach((w) => { w.children.forEach((c, i) => c.position.set(0, i ? -0.85 : 0.85, 0)); w.position.set((x + w.userData.w / 2) * k, 0, 21); w.scale.setScalar(k); x += w.userData.w + gap; }); }
   };
   ratio = Math.min(devicePixelRatio, cap); resize();
@@ -706,8 +706,8 @@ export function createWorld(canvas, { small, calm }) {
     U.uPx.value = (H * ratio) / (2 * Math.tan((v[6] * Math.PI) / 360));
     // draw only the part of the temple that can be seen
     const z = v[2], high = v[1] > 9 && z < -50, show = (n, on, mir) => { groups[n].forEach((o) => { o.visible = on; }); groups[n].mirror.forEach((o) => { o.visible = on && mir; }); };
-    show('court', z > -4 || t > 5.2, z > 0); show('hall', z < 26 || state.intro < 1, z > -46 && z < 20); show('tank', z < 6, z < -30);
-    words.forEach((w) => { w.visible = z > 21.5 && state.wave > 8; w.children[1].visible = z > 24; }); kolam.visible = z > 0 || high; stone.uniforms.uRef.value = z > -46 ? 1 : 0; fire.visible = z < -20; fire.lookAt(camera.position.x, fire.position.y, camera.position.z);
+    show('court', z > -4 || t > 5.2, !small && z > 0); show('hall', z < 26 || state.intro < 1, !small && z > -46 && z < 20); show('tank', z < 6, z < -30);
+    words.forEach((w) => { w.visible = z > 21.5 && state.wave > 8; w.children[1].visible = !small && z > 24; }); kolam.visible = z > 0 || high; stone.uniforms.uRef.value = !small && z > -46 ? 1 : 0; fire.visible = z < -20; fire.lookAt(camera.position.x, fire.position.y, camera.position.z);
     present();
     // on a slow device, trade a little sharpness for smooth movement
     if (seen++ > 40 && dt < 0.25) { slow = slow * 0.94 + dt * 0.06; if (slow > 0.024 && glow) { glow = false; slow = 0.012; seen = 0; } else if (slow > 0.024 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); slow = 0.012; seen = 0; } }

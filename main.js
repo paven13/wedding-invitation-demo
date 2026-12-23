@@ -53,7 +53,6 @@
   /* ---------- Opening: tap, and the light runs from the lamp to the whole temple ---------- */
   const intro = $('#intro');
   const page = $('#page');
-  const openBtn = $('#open');
   let opened = false;
   const finish = () => {
     intro.remove();
@@ -86,12 +85,9 @@
   root.classList.add('is-sealed');
   page.inert = true;
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  openBtn.addEventListener('click', () => open(false));
   $('#skip').addEventListener('click', () => open(true));
   const ready = () => {
-    openBtn.disabled = false;
-    $('.say-open').textContent = world ? 'Light the lamp' : 'Open the invitation';
-    openBtn.focus({ preventScroll: true });
+    setTimeout(() => open(false), 900); // no tap needed: the lamps light themselves
   };
   // let the page paint before building the temple
   requestAnimationFrame(() => setTimeout(() => {
