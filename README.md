@@ -1,5 +1,7 @@
 # Wedding invitation demo
 
+**Live demo:** https://3d-wedding-demo.vercel.app
+
 A one-page invitation that walks through a lamp-lit South Indian temple in 3D (Three.js, GSAP, Lenis).
 The names, families, venue and times are placeholders, and the reply form sends nothing.
 
