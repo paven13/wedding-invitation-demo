@@ -702,7 +702,7 @@ export function createWorld(canvas, { small, calm }) {
     W = canvas.clientWidth; H = canvas.clientHeight; tall = W / H < 0.85; ratio = Math.min(devicePixelRatio, cap, ratio === 1 ? 9 : ratio);
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H;
     const k = tall ? Math.min(0.72, W / H * 1.36) : Math.min(1, W / H * 0.66);
-    if (tall) { [[4.55, 0], [2.85, -0.1], [1.05, 0]].forEach(([y, x], i) => { words[i].children[0].position.set(0, y, 0); words[i].children[1].position.set(0, -y, 0); words[i].position.set(x, 0, 21); words[i].scale.setScalar(k * 1.42); }); }
+    if (tall) { [[4.55, 0], [2.85, -0.1], [1.05, 0]].forEach(([y, x], i) => { words[i].children[0].position.set(0, y, 0); words[i].children[1].position.set(0, -y, 0); words[i].position.set(x, 0, 21); words[i].userData.s = k * 1.42; }); }
     else { const gap = 0.75, total = words.reduce((s, w) => s + w.userData.w, gap * 2); let x = -total / 2; words.forEach((w) => { w.children.forEach((c, i) => c.position.set(0, i ? -0.85 : 0.85, 0)); w.position.set((x + w.userData.w / 2) * k, 0, 21); w.scale.setScalar(k); x += w.userData.w + gap; }); }
   };
   ratio = Math.min(devicePixelRatio, cap); resize();
@@ -718,12 +718,15 @@ export function createWorld(canvas, { small, calm }) {
     if (small && !calm) { state.mx = Math.sin(time * 0.35) * 0.9; state.my = Math.sin(time * 0.23) * 0.6; } // no mouse on a phone: the view drifts by itself
     mx += (state.mx - mx) * Math.min(1, dt * 3); my += (state.my - my) * Math.min(1, dt * 3);
     camera.position.set(v[0] + mx * 0.35, v[1] - my * 0.18, v[2]); camera.lookAt(v[3], v[4], v[5]);
-    camera.fov = v[6]; camera.setViewOffset(W, H, -v[7] * W, tall && t > 0.4 ? Math.min(1, (t - 0.4) * 2) * H * 0.12 : 0, W, H); camera.updateProjectionMatrix();
+    camera.fov = v[6]; camera.setViewOffset(W, H, -v[7] * W, tall && t > 0.4 ? Math.min(1, (t - 0.4) * 2) * H * 0.09 : 0, W, H); camera.updateProjectionMatrix();
     U.uPx.value = (H * ratio) / (2 * Math.tan((v[6] * Math.PI) / 360));
     // draw only the part of the temple that can be seen
     const z = v[2], high = v[1] > 9 && z < -50, show = (n, on, mir) => { groups[n].forEach((o) => { o.visible = on; }); groups[n].mirror.forEach((o) => { o.visible = on && mir; }); };
     show('court', z > -4 || t > 5.2, shine && z > 0); show('hall', z < 26 || state.intro < 1, shine && z > -46 && z < 20); show('tank', z < 6, z < -30);
-    words.forEach((w) => { w.visible = z > 21.5 && state.wave > 8; w.children[1].visible = shine && !tall && z > 24; }); kolam.visible = z > 0 || high; stone.uniforms.uRef.value = shine && z > -46 ? 1 : 0; fire.visible = z < -20; fire.lookAt(camera.position.x, fire.position.y, camera.position.z);
+    // on a phone the letters would fill the screen as the camera passes over them, so they shrink away first
+    const left = tall ? 1 - Math.min(1, Math.max(0, (t - 0.03) / 0.2)) : 1;
+    if (tall) words.forEach((w) => w.scale.setScalar(Math.max(0.001, w.userData.s * left * left * (3 - 2 * left))));
+    words.forEach((w) => { w.visible = left > 0 && z > 21.5 && state.wave > 8; w.children[1].visible = shine && !tall && z > 24; }); kolam.visible = z > 0 || high; stone.uniforms.uRef.value = shine && z > -46 ? 1 : 0; fire.visible = z < -20; fire.lookAt(camera.position.x, fire.position.y, camera.position.z);
     present();
     // on a slow device, trade a little sharpness for smooth movement
     if (seen++ > 40 && dt < 0.25) { slow = slow * 0.97 + Math.min(dt, 0.05) * 0.03; /* one hiccup must not cost the glow */ if (slow > 0.024 && glow) { glow = false; slow = 0.012; seen = 0; } else if (slow > 0.024 && shine && small) { shine = false; slow = 0.012; seen = 0; } else if (slow > 0.024 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); slow = 0.012; seen = 0; } }

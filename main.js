@@ -31,8 +31,11 @@
     return i + Math.min(1, Math.max(0, (y - anchors[i]) / (anchors[i + 1] - anchors[i])));
   };
   // words arrive as their place arrives, and leave again when you walk back
+  const portrait = matchMedia('(max-aspect-ratio: 85/100)');
+  const inPlace = (c) => portrait.matches && !c.classList.contains('rsvp');
   chapters.forEach((c) => ScrollTrigger.create({
-    trigger: c, start: 'top 62%', end: 'bottom 30%',
+    // on phones the words fade in and out where they stand, so they never slide across the scenery
+    trigger: c, start: () => (inPlace(c) ? 'top 10%' : 'top 62%'), end: () => (inPlace(c) ? 'bottom 94%' : 'bottom 30%'),
     onToggle: (s) => c.classList.toggle('on', s.isActive),
   }));
   ScrollTrigger.addEventListener('refresh', measure);

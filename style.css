@@ -151,7 +151,36 @@ footer a { color: inherit; pointer-events: auto; }
   .music-text { display: none; }
   #music { padding: 0; }
 }
-@media (max-width: 360px) { .hero .say { padding-inline: 40px; } .families .say { padding-inline: 0; gap: 8px; } .families h2 { font-size: 1.5rem; } }
+/* Phones: words stay in the bottom third, and between chapters there is only scenery */
+@media (max-aspect-ratio: 85/100) and (max-width: 600px) {
+  .ch + .ch { margin-top: 45svh; }
+  .say { gap: 4px; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .say::before, #venue .say::before, .families .say::before, .count .say::before { inset: auto calc(50% - 50vw) 0; height: 46%; background: linear-gradient(transparent, rgb(3 8 18 / .5) 40%, rgb(3 8 18 / .8)); opacity: 0; transition: opacity .6s; }
+  .on .say::before { opacity: 1 !important; }
+  .say p, dl { font-size: .9688rem; line-height: 1.35; }
+  h2 { font-size: 1.5rem; }
+  .say > .ta { font-size: 1.125rem; }
+  #invitation .say > p:last-child { padding-right: 64px; }
+
+  .rite .say { display: grid; grid-template-columns: auto 1fr; align-content: end; align-items: center; gap: 4px 16px; }
+  .rite .say > * { grid-column: 1 / -1; margin: 0; justify-self: start; }
+  .rite .say > .when { grid-column: 1; grid-row: 1 / 3; flex-direction: column; align-items: flex-start; gap: 0; font-size: .8125rem; line-height: 1.15; }
+  .rite .when b { font-size: 2.25rem; }
+  .rite .say > .big { grid-column: 2; font-size: min(6.4vw, 1.75rem); align-self: end; }
+  .rite .say > h2 { grid-column: 2; font-size: 1.25rem; align-self: start; }
+  .rite .say > .meta { font-size: 1.0625rem; margin-top: 4px; }
+  .rite .say > .wear { font-size: .875rem; padding: 4px 12px; margin-top: 4px; }
+
+  .families .say { gap: 12px; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .families h2 { margin-bottom: 2px; }
+  dl { gap: 6px; }
+  dl div { grid-template-columns: 4.6em 1fr; gap: 8px; }
+  #venue .btn { min-height: 44px; padding: 8px 20px; margin-top: 6px; font-size: 1rem; }
+  .count .say { justify-content: flex-end; gap: 0; }
+  .days { font-size: 1.25rem; }
+  .days b { font-size: 5rem; }
+}
+@media (max-width: 360px) { #venue .btn { padding-inline: 14px; font-size: .9375rem; } .hero .say { padding-inline: 40px; } .families .say { padding-inline: 0; gap: 8px; } .families h2 { font-size: 1.5rem; } }
 @media (max-height: 520px) {
   .say { gap: 6px; padding-block: 48px 16px; }
   .say > .big { font-size: 2.5rem; }
