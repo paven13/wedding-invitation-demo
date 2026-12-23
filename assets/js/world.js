@@ -4427,7 +4427,7 @@ void main() {
       float tex(vec2 u, vec2 k){ return textureGrad(uNoise, u * k, gx * k, gy * k).r; }
       float carve(vec2 uv){ vec2 q = vec2(uv.x / 1.1 + step(1., mod(uv.y / .55, 2.)) * .5, uv.y / .55), e = min(fract(q), 1. - fract(q)) * vec2(1.1, .55);
         float f = mod(uv.y, 2.2); vec2 d = vec2(fract(uv.x * 3.2) - .5, (f - 1.65) * 3.2);
-        return smoothstep(0., .025, min(e.x, e.y)) * .016 + step(1.45, f) * step(f, 1.85) * (smoothstep(.42, .3, abs(d.x) + abs(d.y) * .8) - .6 * smoothstep(.16, .08, length(d))) * .03 + tex(uv, vec2(.43)) * .008; }
+        return smoothstep(0., .025, min(e.x, e.y)) * .016 + step(1.45, f) * step(f, 1.85) * (smoothstep(.42, .3, abs(d.x) + abs(d.y) * .8) - .6 * smoothstep(.16, .08, length(d))) * .03; }
       // height in metres, plus colour and roughness, for each material family
       float relief(float m, vec2 uv, out float tone, out float rough){
         float h = 0.;
@@ -4441,7 +4441,7 @@ void main() {
           float joint = smoothstep(0., .025, min(e.x, e.y)); float block = textureLod(uNoise, floor(q) * .1371 + .03, 0.).r;
           float f = mod(uv.y, 2.2); float band = step(1.45, f) * step(f, 1.85); vec2 d = vec2(fract(uv.x * 3.2) - .5, (f - 1.65) * 3.2);
           float petal = band * (smoothstep(.42, .3, abs(d.x) + abs(d.y) * .8) - .6 * smoothstep(.16, .08, length(d)));
-          tone = (.66 + .5 * block + .3 * (c - .5)) * mix(.55, 1., joint) + petal * .22 - .2 * smoothstep(.55, .85, a); rough = .62; h = joint * .016 + petal * .03 + b * .008; }
+          tone = (.66 + .5 * block + .3 * (c - .5)) * mix(.55, 1., joint) + petal * .22 - .2 * smoothstep(.55, .85, a); rough = .62; h = joint * .016 + petal * .03; }
         else if (m < 4.5) { tone = .72 + .62 * tex(uv, vec2(6.)); rough = .9; h = 0.; }
         else if (m > 5.5 && m < 6.5) { float w = abs(tex(uv, vec2(.5, 2.4)) - .5); tone = .75 + w * 1.1; rough = .85; h = w * .03; } else {
         tone = .85 + .3 * b; rough = .6; }
@@ -4468,7 +4468,7 @@ void main() {
         float far = smoothstep(34., 7., distance(vW, cameraPosition));
         if (uMir < -90. && far > 0. && (m > 2.5 && m < 3.5 || m > 5.5 && m < 6.5)) { // displacement as a bent normal
           vec3 dx = dFdx(vW), dy = dFdy(vW), R1 = cross(dy, N), R2 = cross(N, dx); float det = dot(dx, R1);
-          vec2 s = m < 3.5 ? vec2(carve(uv + gx), carve(uv + gy)) - carve(uv) : vec2(dFdx(h), dFdy(h));
+          vec2 s = m < 3.5 ? vec2(carve(uv + gx), carve(uv + gy)) - h : vec2(dFdx(h), dFdy(h));
           vec3 g = sign(det) * (s.x * R1 + s.y * R2); N = normalize(abs(det) * N - g * far * 1.4); }
         tone = mix(1., tone, .45 + .55 * far);
         vec3 alb = vC * tone;
